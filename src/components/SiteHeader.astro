@@ -1,0 +1,329 @@
+---
+import WhatsAppLink from '@trindade/ui/WhatsAppLink.astro';
+import { getOrdered } from '../lib/content';
+import { aboutUrl, homeUrl, howUrl, placeUrl, quoteUrl, serviceUrl } from '../lib/urls';
+import Logo from './Logo.astro';
+
+interface Props {
+	/** Page being shown ("como-funciona", "a-gavea", "orcamento" or an entry id), marked in the menu. */
+	current?: string | undefined;
+}
+
+const { current } = Astro.props;
+const services = await getOrdered('services');
+const places = await getOrdered('places');
+const groups = [
+	{
+		title: 'Serviços',
+		links: services.map(({ id, data }) => ({
+			id,
+			href: serviceUrl(id),
+			name: data.name,
+			summary: data.summary,
+		})),
+	},
+	{
+		title: 'Para quem',
+		links: places.map(({ id, data }) => ({
+			id,
+			href: placeUrl(id),
+			name: data.heading,
+			summary: data.summary,
+		})),
+	},
+];
+const ariaCurrent = (id: string) => (id === current ? 'page' : undefined);
+---
+
+<header class="site-header" data-site-header>
+	<div class="utility on-night">
+		<div class="wrap">
+			<p>Central 24 horas</p>
+			<ul>
+				<li>
+					<WhatsAppLink>WhatsApp</WhatsAppLink>
+				</li>
+				<li>
+					<button
+						type="button"
+						data-demo-link="Projeto demonstrativo: num site de verdade, aqui o cliente veria o alarme, as câmeras e os relatórios."
+					>
+						Área do cliente
+					</button>
+				</li>
+			</ul>
+		</div>
+	</div>
+	<div class="wrap bar">
+		<a class="brand" href={homeUrl}>
+			<Logo />
+		</a>
+		<button
+			class="menu-toggle"
+			type="button"
+			aria-expanded="false"
+			aria-controls="main-nav"
+			aria-label="Abrir menu"
+			data-menu-toggle
+		>
+			<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+				<path
+					d="M3 7h18M3 12h18M3 17h18"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+				></path>
+			</svg>
+		</button>
+		<nav id="main-nav" class="main-nav" aria-label="Principal" data-main-nav>
+			{groups.map(({ title, links }) => (
+				<details name="main-nav" data-menu-group>
+					<summary class:list={{ current: links.some(({ id }) => id === current) }}>
+						{title}
+						<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
+							<path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" />
+						</svg>
+					</summary>
+					<ul class="group">
+						{links.map(({ id, href, name, summary }) => (
+							<li>
+								<a href={href} aria-current={ariaCurrent(id)}>
+									<strong>{name}</strong>
+									<span>{summary}</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				</details>
+			))}
+			<a class="plain" href={howUrl} aria-current={ariaCurrent('como-funciona')}>
+				Como funciona
+			</a>
+			<a class="plain" href={aboutUrl} aria-current={ariaCurrent('a-gavea')}>
+				A empresa
+			</a>
+			<a class="btn" href={quoteUrl} aria-current={ariaCurrent('orcamento')}>
+				Pedir uma visita
+			</a>
+		</nav>
+	</div>
+</header>
+
+<script>
+	import '../scripts/menu';
+</script>
+
+<style>
+	/* The green strip scrolls away; the menu stays. */
+	.site-header {
+		position: sticky;
+		top: calc(var(--utility-height) * -1);
+		z-index: 40;
+		background: #fff;
+		border-bottom: 1px solid var(--color-line);
+	}
+
+	.utility {
+		background: var(--color-night);
+		color: var(--color-soft-on-night);
+		font-size: 15px;
+	}
+
+	.utility .wrap {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 20px;
+		height: var(--utility-height);
+	}
+
+	.utility ul {
+		display: flex;
+		gap: 24px;
+		list-style: none;
+	}
+
+	.utility button,
+	.utility li :global(a) {
+		display: inline-block;
+		padding: 6px 0;
+		border: 0;
+		background: none;
+		color: #fff;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.utility button:hover,
+	.utility li :global(a:hover) {
+		text-decoration: underline;
+	}
+
+	.bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 24px;
+		height: var(--header-height);
+	}
+
+	.brand {
+		text-decoration: none;
+	}
+
+	.main-nav {
+		display: flex;
+		align-items: center;
+		gap: 30px;
+		font-size: 17px;
+	}
+
+	summary,
+	.plain {
+		padding: 10px 0;
+		border-bottom: 2px solid transparent;
+		font-weight: 600;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		list-style: none;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	summary svg {
+		transition: transform 0.18s var(--ease-out);
+	}
+
+	details[open] summary svg {
+		transform: rotate(180deg);
+	}
+
+	summary:hover,
+	.plain:hover,
+	summary.current,
+	.plain[aria-current='page'],
+	details[open] summary {
+		border-bottom-color: var(--color-brand);
+	}
+
+	details {
+		position: relative;
+	}
+
+	.group {
+		position: absolute;
+		top: calc(100% + 14px);
+		left: -20px;
+		width: 380px;
+		padding: 8px;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius);
+		background: #fff;
+		box-shadow: 0 18px 40px rgb(18 38 31 / 14%);
+		list-style: none;
+	}
+
+	.group a {
+		display: grid;
+		gap: 2px;
+		padding: 12px;
+		border-radius: 2px;
+		line-height: 1.35;
+		text-decoration: none;
+	}
+
+	.group a:hover,
+	.group [aria-current='page'] {
+		background: var(--color-mist);
+	}
+
+	.group span {
+		color: var(--color-muted);
+		font-size: 16px;
+	}
+
+	.main-nav .btn {
+		min-height: 46px;
+		padding: 0 20px;
+	}
+
+	.menu-toggle {
+		display: none;
+		width: 46px;
+		height: 46px;
+		place-items: center;
+		border: 1px solid #7b8a82;
+		border-radius: var(--radius);
+		background: transparent;
+		cursor: pointer;
+	}
+
+	@media (width <= 1020px) {
+		.menu-toggle {
+			display: grid;
+		}
+
+		.main-nav {
+			display: none;
+			position: absolute;
+			top: 100%;
+			left: 0;
+			right: 0;
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0;
+			max-height: calc(100dvh - var(--header-height));
+			padding: 4px var(--space-gutter) 24px;
+			overflow-y: auto;
+			background: #fff;
+			border-bottom: 1px solid var(--color-line);
+		}
+
+		summary,
+		.plain {
+			justify-content: space-between;
+			padding: 15px 0;
+			border-bottom: 1px solid var(--color-line);
+		}
+
+		.group {
+			position: static;
+			width: auto;
+			padding: 6px 0;
+			border: 0;
+			box-shadow: none;
+		}
+
+		.main-nav .btn {
+			margin-top: 20px;
+			min-height: 52px;
+		}
+
+		.is-open .main-nav {
+			display: flex;
+		}
+	}
+
+	@media (width <= 520px) {
+		.utility {
+			font-size: 14px;
+		}
+
+		.utility .wrap {
+			gap: 12px;
+		}
+
+		.utility ul {
+			gap: 14px;
+			white-space: nowrap;
+		}
+	}
+</style>
